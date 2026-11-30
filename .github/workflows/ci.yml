@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_CACHE: ${{ github.workspace }}/../godot-cache
+
+jobs:
+  server:
+    name: Relay server tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  game-tests:
+    name: Game tests + soak
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.GODOT_CACHE }}
+          key: godot-editor-${{ env.GODOT_VERSION }}
+      - name: Install Godot
+        run: .github/scripts/setup-godot.sh
+      - name: Import project
+        run: godot --headless --path game --import
+      - name: Unit + integration tests
+        run: godot --headless --path game -s res://tests/run_tests.gd
+      - name: AI soak (100 games)
+        run: godot --headless --path game -s res://tools/soak.gd -- 100
+
+  export:
+    name: Builds (Windows, Android, macOS)
+    needs: game-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.GODOT_CACHE }}
+          key: godot-templates-${{ env.GODOT_VERSION }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Godot + export templates
+        run: .github/scripts/setup-godot.sh --templates
+      - name: Android signing + editor settings
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          ks="$HOME/debug.keystore"
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_B64" ]; then
+            # A fixed key lets new APKs install over old ones on a phone.
+            echo "$ANDROID_DEBUG_KEYSTORE_B64" | base64 -d > "$ks"
+          else
+            echo "::notice::No ANDROID_DEBUG_KEYSTORE_B64 secret; generating a throwaway debug key (uninstall before installing a newer APK)."
+            keytool -genkeypair -keystore "$ks" -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$ks"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+      - name: Import project
+        run: godot --headless --path game --import
+      - name: Export
+        run: |
+          mkdir -p build/windows build/android build/macos
+          for p in Windows Android macOS; do
+            echo "::group::Export $p"
+            godot --headless --path game --export-debug "$p"
+            echo "::endgroup::"
+          done
+          ls -la build/*
+          test -s build/windows/WarshipBattle.exe
+          test -s build/android/WarshipBattle.apk
+          test -s build/macos/WarshipBattle.zip
+      - name: Verify APK signature
+        run: |
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" verify build/android/WarshipBattle.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WarshipBattle-windows-${{ github.sha }}
+          path: build/windows/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WarshipBattle-android-${{ github.sha }}
+          path: build/android/WarshipBattle.apk
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WarshipBattle-macos-${{ github.sha }}
+          path: build/macos/WarshipBattle.zip
+          retention-days: 14
