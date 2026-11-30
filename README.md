@@ -71,6 +71,24 @@ python3 art/textures/gen_textures.py
 
 All art and audio is generated procedurally by these scripts. There are no third-party assets.
 
+## Building
+
+Export presets for macOS, Windows and Android are in `game/export_presets.cfg`. Builds go to `build/`, which git ignores.
+
+```sh
+cd game
+godot --headless --path . --export-debug macOS      # build/macos/WarshipBattle.zip (universal, ad-hoc signed)
+godot --headless --path . --export-debug Windows    # build/windows/WarshipBattle.exe (x86_64, pck embedded)
+godot --headless --path . --export-debug Android    # build/android/WarshipBattle.apk (arm64, debug-signed)
+```
+
+One-time setup:
+- Godot 4.7.2 export templates, in `~/Library/Application Support/Godot/export_templates/4.7.2.stable/`.
+- For Android, set Godot's editor settings to the Android SDK (`/opt/homebrew/share/android-commandlinetools`) and JDK 17 (Temurin).
+- Android also needs a debug keystore at `~/Library/Application Support/Godot/keystores/debug.keystore`, with store password and key password `android` and alias `androiddebugkey`.
+
+Install on Android with `adb install -r build/android/WarshipBattle.apk`, or copy the APK to the phone.
+
 ## Tests and verification
 
 ```sh

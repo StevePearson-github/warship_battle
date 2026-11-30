@@ -292,6 +292,9 @@ def build_piece(ship_id):
     fn, cells = BUILDERS[ship_id]
     objs, hull = fn(m)
     ship = C.join(objs, ship_id)
+    # The joined object inherits the first part's origin (the submarine's hull sits
+    # 1.2 m below the waterline). Bake it so vertex edits below are in waterline space.
+    C.apply_transform(ship)
     # Cut below a shallow waterline so it sits flat on the board.
     me = ship.data
     bm = bmesh.new()

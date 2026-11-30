@@ -389,9 +389,9 @@ func _close_net() -> void:
 		transport.close()
 		transport.queue_free()
 		transport = null
-	if discovery:
+	if is_instance_valid(discovery):
 		discovery.queue_free()
-		discovery = null
+	discovery = null
 
 
 func _on_match_finished(winner: int, summary: Dictionary) -> void:
@@ -743,12 +743,12 @@ func _show_lan() -> void:
 	var empty := UITheme.caption("SEARCHING…", 14)
 	list.add_child(empty)
 	discovery = LanDiscovery.new()
-	add_child(discovery)
+	pv[0].add_child(discovery)  # lives and dies with this screen, so it never updates a freed list
 	var join := func(addr: String):
 		_net_local_cfg = _local_cfg_from(who)
-		if discovery:
+		if is_instance_valid(discovery):
 			discovery.queue_free()
-			discovery = null
+		discovery = null
 		var t := LanTransport.new()
 		_wire_session(t)
 		_waiting_screen("JOINING", addr)
