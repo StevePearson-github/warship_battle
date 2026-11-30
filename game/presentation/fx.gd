@@ -190,15 +190,15 @@ static func _stop_later(p: GPUParticles3D, delay: float, duration: float) -> voi
 	var tree := Engine.get_main_loop() as SceneTree
 	var wr: WeakRef = weakref(p)
 	if delay > 0.0:
-		tree.create_timer(delay).timeout.connect(func():
+		tree.create_timer(delay, false).timeout.connect(func():
 			var e = wr.get_ref()
 			if e:
 				e.emitting = true)
-	tree.create_timer(delay + duration).timeout.connect(func():
+	tree.create_timer(delay + duration, false).timeout.connect(func():
 		var e = wr.get_ref()
 		if e:
 			e.emitting = false
-			tree.create_timer(e.lifetime + 0.5).timeout.connect(func():
+			tree.create_timer(e.lifetime + 0.5, false).timeout.connect(func():
 				var e2 = wr.get_ref()
 				if e2:
 					e2.queue_free()))

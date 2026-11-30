@@ -27,7 +27,7 @@ func _init(p_camera: Camera3D) -> void:
 
 func _define_shots() -> void:
 	add_shot("battle", Vector3(0, 1.55, 2.55), Vector3(0, 0.55, 0.15), 46.0)
-	add_shot("aim", Vector3(0, 1.36, 1.5), Vector3(0, 0.9, -0.2), 42.0)
+	add_shot("aim", Vector3(0, 1.4, 1.62), Vector3(0, 1.03, -0.2), 46.0)
 	add_shot("own", Vector3(0, 1.62, 1.95), Vector3(0, 0.0, 0.78), 42.0)
 	add_shot("placement", Vector3(0, 1.75, 1.72), Vector3(0, 0.0, 0.84), 44.0)
 	add_shot("console", Vector3(0.05, 0.5, 0.78), Vector3(-0.02, 0.15, 0.14), 40.0)

@@ -87,7 +87,7 @@ func _scaled(t: float) -> float:
 
 
 func _wait(t: float) -> void:
-	await get_tree().create_timer(_scaled(t)).timeout
+	await get_tree().create_timer(_scaled(t), false).timeout
 
 
 # --- phase / turn events --------------------------------------------------------
@@ -550,7 +550,7 @@ func _on_match_over(winner: int, summary: Dictionary) -> void:
 	board.show_message("VICTORY" if won or spectator or hotseat else "DEFEAT", "GAME OVER", UITheme.OK if won else UITheme.DANGER)
 	audio.music("menu", 3.0)
 	arena.director.go("results", 2.5)
-	await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(2.2, false).timeout
 	summary["won"] = won
 	summary["focus"] = focus
 	summary["spectator"] = spectator

@@ -419,7 +419,7 @@ func _fly_missile(from: Vector3, to: Vector3, duration: float) -> void:
 	glow.visible = false
 	tr.emitting = false
 	var wr: WeakRef = weakref(m)
-	get_tree().create_timer(2.5).timeout.connect(func():
+	get_tree().create_timer(2.5, false).timeout.connect(func():
 		var n = wr.get_ref()
 		if n:
 			n.queue_free())
@@ -446,4 +446,4 @@ func _sink(ship: Node3D, aabb: AABB) -> void:
 
 
 func _wait(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await get_tree().create_timer(s, false).timeout

@@ -28,7 +28,7 @@ func choose_target(k: TargetKnowledge) -> Vector2i:
 	var delay := brain.think_time() * think_scale
 	if delay > 0.01:
 		var tree := Engine.get_main_loop() as SceneTree
-		await tree.create_timer(delay).timeout
+		await tree.create_timer(delay, false).timeout
 	if _cancelled:
 		return Vector2i(-1, -1)
 	return brain.choose_target(k)

@@ -26,11 +26,17 @@ var _status_label: Label
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(1024, 576)
+	# The app root (menus, networking) always runs; gameplay nodes are PAUSABLE
+	# so the pause menu freezes the match.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	audio = AudioDirector.new()
+	audio.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(audio)
 	arena = Arena.new()
+	arena.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(arena)
 	var hud_layer := CanvasLayer.new()
+	hud_layer.process_mode = Node.PROCESS_MODE_PAUSABLE
 	hud_layer.layer = 1
 	add_child(hud_layer)
 	hud = HUD.new()
@@ -38,6 +44,7 @@ func _ready() -> void:
 	hud.pause_pressed.connect(_toggle_pause)
 	var ocean_layer := CanvasLayer.new()
 	ocean_layer.layer = 5
+	ocean_layer.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(ocean_layer)
 	ocean = OceanView.new()
 	ocean_layer.add_child(ocean)
@@ -136,7 +143,9 @@ func _capture_loop(dir: String, interval: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		if controller != null and controller.is_running():
+		if _pause_menu and not _pause_menu.visible and screen != null and screen.has_meta("back"):
+			(screen.get_meta("back") as Callable).call()  # settings opened from the pause menu
+		elif controller != null and controller.is_running():
 			_toggle_pause()
 		elif screen != null and screen.has_meta("back"):
 			(screen.get_meta("back") as Callable).call()
@@ -337,9 +346,11 @@ func _run_match(seats: Array[Seat], first: int) -> void:
 	_cleanup_match(false)
 	_set_screen(null)
 	controller = MatchController.new()
+	controller.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(controller)
 	controller.setup(seats, first)
 	presenter = MatchPresenter.new()
+	presenter.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(presenter)
 	presenter.setup(arena, ocean, hud, audio, controller)
 	presenter.speed = GameSettings.ai_speed if presenter.spectator else 1.0
@@ -365,6 +376,7 @@ func _cleanup_match(close_net := true) -> void:
 	if _pause_menu:
 		_pause_menu.queue_free()
 		_pause_menu = null
+	get_tree().paused = false
 	if close_net:
 		_close_net()
 
@@ -491,7 +503,9 @@ func _toggle_pause() -> void:
 	if _pause_menu:
 		_pause_menu.queue_free()
 		_pause_menu = null
+		get_tree().paused = false
 		return
+	get_tree().paused = session == null
 	var pv := _panel("PAUSED", "NETWORK GAMES CONTINUE IN THE BACKGROUND" if session else "")
 	var v: VBoxContainer = pv[1]
 	var root: Control = pv[0]
@@ -510,6 +524,7 @@ func _toggle_pause() -> void:
 	_btn(v, "FORFEIT & QUIT TO MENU", func():
 		_pause_menu.queue_free()
 		_pause_menu = null
+		get_tree().paused = false
 		_show_main_menu())
 	ui_root.add_child(root)
 	_pause_menu = root

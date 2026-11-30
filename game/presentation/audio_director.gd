@@ -21,6 +21,8 @@ func _ready() -> void:
 	_ensure_bus("Voice")
 	_music_a = _make_player("Music")
 	_music_b = _make_player("Music")
+	_music_a.process_mode = Node.PROCESS_MODE_ALWAYS
+	_music_b.process_mode = Node.PROCESS_MODE_ALWAYS
 	_voice = _make_player("Voice")
 	_voice.finished.connect(_next_voice)
 	for i in 16:
