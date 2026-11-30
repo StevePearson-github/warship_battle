@@ -1,0 +1,90 @@
+# Warship Battle
+
+A 3D electronic naval grid game built in Godot 4. Classic rules: a 10×10 grid and a 5-ship fleet (5/4/3/3/2). Players call shots, and pegs mark hits (red) and misses (white). It's played on a tabletop "electronic command unit", and every strike cuts to a cinematic ocean camera feed.
+
+## Run it
+
+```sh
+# game (Godot 4.7+)
+godot --path game                 # or open game/project.godot in the editor
+
+# relay server for online play
+cd server && npm install && npm run build && npm start     # ws://0.0.0.0:8787, GET /health
+# or: docker build -t warship-relay server && docker run -p 8787:8787 warship-relay
+```
+
+To play online, both players set **Settings ▸ Relay server** to the server URL (for example `ws://your-host:8787`; put it behind a TLS proxy and use `wss://` for internet play). LAN play needs no server: it uses UDP port 24681 for discovery and ENet on 24680.
+
+## Modes
+
+- **Quick Battle**: you against a Normal CPU.
+- **Custom Match**: each seat can be a Human or a CPU (Easy/Normal/Hard).
+  - Two humans gives pass-and-play with a privacy curtain between turns.
+  - Two CPUs gives spectator mode, with 1×/2×/4× sim speed.
+- **Play Online**: host a game and get a 4-character code, or join with a code. Your seat can be you or your CPU.
+- **LAN**: host, or join a host found automatically (or by IP).
+
+## Controls
+
+| Action | Mouse / keyboard | Touch |
+|---|---|---|
+| Place ship | Click grid, right-click / R / wheel to rotate, Space for random | Tap, then the ROTATE button |
+| Move ship | Click a placed ship (or its button) | Same |
+| Fire | Click a cell on the upper grid; or arrow keys + Enter | Tap a cell, then FIRE |
+| Camera | Tab (or the VIEW button) | VIEW |
+| Pause | Esc | ❚❚ |
+| Fullscreen | F11 | n/a |
+
+## Fair play online
+
+The relay only forwards messages. Before the first shot, each client sends a SHA-256 commitment of its fleet plus a random salt. At game end both clients reveal their fleets, and each one replays every reported result against the revealed layout. A mismatch shows a "result disputed" warning on the results screen. See `game/core/commit_reveal.gd`.
+
+## Layout
+
+```
+game/        Godot project
+  core/      rules, board, shot results, knowledge, commit/reveal, settings (no rendering)
+  ai/        Easy (random-ish), Normal (hunt/target + parity), Hard (probability density)
+  seats/     Seat interface: LocalHumanSeat, AISeat, NetworkSeat
+  match/     MatchController: turn loop over two seats; presenter is awaited per shot
+  net/       NetTransport, RelayTransport (WebSocket), LanTransport (ENet), LanDiscovery, NetSession
+  presentation/  Arena (tabletop), BoardView, OceanView (cut-away), FX, CameraDirector, AudioDirector, MatchPresenter
+  ui/        main flow + menus, HUD, theme
+  assets/    models (generated), shaders, textures, audio (generated)
+  tests/     headless test runner + tests
+  tools/     soak test, screenshot tools
+art/         asset generators (sources of truth for generated assets)
+  blender/   warships.py, case.py (blender -b -P ...), preview.py
+  audio/     gen_audio.py (numpy/scipy synthesis + macOS `say` voice)
+  textures/  gen_textures.py
+server/      Node/TypeScript relay (rooms, resume tokens, rate limits) + vitest tests + Dockerfile
+```
+
+## Regenerating assets
+
+```sh
+blender -b -P art/blender/warships.py          # warship_*.glb + piece_*.glb
+blender -b -P art/blender/case.py              # game_case.glb, peg.glb, missile.glb
+python3 art/audio/gen_audio.py [sfx|music|voice]
+python3 art/textures/gen_textures.py
+```
+
+All art and audio is generated procedurally by these scripts. There are no third-party assets.
+
+## Tests and verification
+
+```sh
+godot --headless --path game -s res://tests/run_tests.gd            # unit + loopback network tests
+godot --headless --path game -s res://tools/soak.gd -- 250          # AI-vs-AI soak, win-rate ranking
+cd server && npm test                                               # relay tests
+```
+
+Debug flags (after `--`) for scripted runs:
+- `--autoplay`, `--quickplay`
+- `--bot-human` (drives the human seat automatically)
+- `--fast`
+- `--exit-after-match`
+- `--capture <dir> <secs>`
+- `--host-relay` / `--join-relay CODE`
+- `--host-lan` / `--join-lan IP`
+- `--ai`

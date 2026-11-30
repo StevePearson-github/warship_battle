@@ -55,9 +55,9 @@ void fragment() {
 	float sss = pow(clamp(dot(vdir, -normalize(sun_dir)), 0.0, 1.0), 4.0) * crest;
 	col += sss_color.rgb * sss * 0.6;
 	// Foam on crests.
-	vec2 fuv = v_world.xz * 0.02 + vec2(TIME * 0.01, TIME * 0.007);
+	vec2 fuv = v_world.xz * 0.07 + vec2(TIME * 0.01, TIME * 0.007);
 	float fn = texture(foam_noise, fuv).r * 0.6 + texture(foam_noise, fuv * 3.7).r * 0.4;
-	float foam = smoothstep(0.62, 0.95, crest + fn * 0.3) * 0.7;
+	float foam = smoothstep(0.55, 0.8, crest * 0.85 + fn * 0.35) * smoothstep(0.35, 0.75, fn) * 0.75;
 	col = mix(col, foam_color.rgb, foam);
 	ALBEDO = col;
 	ROUGHNESS = mix(0.03, 0.5, foam);

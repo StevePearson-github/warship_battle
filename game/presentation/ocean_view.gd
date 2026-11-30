@@ -131,6 +131,7 @@ func _build_world() -> void:
 func set_time_of_day(mode: int) -> void:
 	_time_of_day = mode
 	var sm := env.sky.sky_material as ProceduralSkyMaterial
+	sm.sky_energy_multiplier = 1.0
 	match mode:
 		0:
 			sm.sky_top_color = Color(0.14, 0.24, 0.45)
@@ -159,16 +160,17 @@ func set_time_of_day(mode: int) -> void:
 			ocean_mat.set_shader_parameter("deep", Color(0.02, 0.07, 0.1))
 			ocean_mat.set_shader_parameter("shallow", Color(0.06, 0.24, 0.27))
 		_:
-			sm.sky_top_color = Color(0.01, 0.015, 0.035)
-			sm.sky_horizon_color = Color(0.06, 0.09, 0.16)
-			sm.ground_horizon_color = Color(0.04, 0.06, 0.1)
-			sm.ground_bottom_color = Color(0.0, 0.0, 0.01)
+			sm.sky_top_color = Color(0.02, 0.035, 0.08)
+			sm.sky_horizon_color = Color(0.16, 0.22, 0.36)
+			sm.ground_horizon_color = Color(0.1, 0.14, 0.22)
+			sm.ground_bottom_color = Color(0.01, 0.02, 0.04)
 			sm.sun_angle_max = 3.0
-			sun.light_color = Color(0.55, 0.65, 0.95)
-			sun.light_energy = 0.35
-			sun.rotation_degrees = Vector3(-30, 140, 0)
-			env.fog_light_color = Color(0.08, 0.1, 0.16)
-			env.ambient_light_energy = 0.5
+			sm.sky_energy_multiplier = 1.6
+			sun.light_color = Color(0.6, 0.72, 1.0)
+			sun.light_energy = 0.9
+			sun.rotation_degrees = Vector3(-22, 150, 0)
+			env.fog_light_color = Color(0.12, 0.16, 0.26)
+			env.ambient_light_energy = 1.2
 			ocean_mat.set_shader_parameter("deep", Color(0.003, 0.01, 0.02))
 			ocean_mat.set_shader_parameter("shallow", Color(0.01, 0.04, 0.07))
 	ocean_mat.set_shader_parameter("sun_dir", -sun.global_basis.z if sun.is_inside_tree() else Vector3(0.5, 0.3, -0.8))
