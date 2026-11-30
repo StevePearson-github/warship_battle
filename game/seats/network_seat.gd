@@ -86,8 +86,19 @@ func cancel() -> void:
 	_inbox_changed.emit()
 
 
+const SEAT_TYPES := ["commit", "fire", "result", "reveal"]
+
+
+## Stop listening to the transport (call when the match ends).
+func detach() -> void:
+	if transport.message_received.is_connected(_on_message):
+		transport.message_received.disconnect(_on_message)
+	if transport.connection_lost.is_connected(_on_lost):
+		transport.connection_lost.disconnect(_on_lost)
+
+
 func _on_message(msg: Dictionary) -> void:
-	if msg.has("t"):
+	if msg.get("t") in SEAT_TYPES:
 		_inbox.append(msg)
 		_inbox_changed.emit()
 
