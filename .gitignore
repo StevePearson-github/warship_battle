@@ -1,0 +1,8 @@
+.godot/
+game/.godot/
+export/
+build/
+node_modules/
+server/dist/
+*.blend1
+.DS_Store
