@@ -24,6 +24,8 @@ To play online, both players set **Settings ▸ Relay server** to the server URL
 - **Play Online**: host a game and get a 4-character code, or join with a code. Your seat can be you or your CPU.
 - **LAN**: host, or join a host found automatically (or by IP).
 
+**Autopilot:** in any match, including online and LAN, you can hand your side to the computer and take it back at any time. Use **AUTO**, press **A**, or set Off/Easy/Normal/Hard in the pause menu. Your opponent's game is unaffected, and fair-play checks still apply.
+
 ## Controls
 
 | Action | Mouse / keyboard | Touch |
@@ -31,6 +33,7 @@ To play online, both players set **Settings ▸ Relay server** to the server URL
 | Place ship | Click grid, right-click / R / wheel to rotate, Space for random | Tap, then the ROTATE button |
 | Move ship | Click a placed ship (or its button) | Same |
 | Fire | Click a cell on the upper grid; or arrow keys + Enter | Tap a cell, then FIRE |
+| Autopilot (CPU plays your side) | A (or the AUTO button; difficulty in the pause menu) | AUTO |
 | Camera | Tab (or the VIEW button) | VIEW |
 | Pause | Esc | ❚❚ |
 | Fullscreen | F11 | n/a |

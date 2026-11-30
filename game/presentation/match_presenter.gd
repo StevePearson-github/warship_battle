@@ -48,6 +48,7 @@ func setup(p_arena: Arena, p_ocean: OceanView, p_hud: HUD, p_audio: AudioDirecto
 			humans += 1
 			s.placement_requested.connect(_on_placement_requested)
 			s.target_requested.connect(_on_target_requested)
+			s.autopilot_changed.connect(_on_autopilot_changed)
 	hotseat = humans == 2
 	spectator = humans == 0
 	focus = 0
@@ -69,6 +70,7 @@ func setup(p_arena: Arena, p_ocean: OceanView, p_hud: HUD, p_audio: AudioDirecto
 	hud.placement_action.connect(_on_placement_action)
 	hud.fire_pressed.connect(_on_fire_pressed)
 	hud.view_toggled.connect(_on_view_toggled)
+	hud.autopilot_pressed.connect(toggle_autopilot)
 	hud.speed_changed.connect(func(v): speed = v)
 	board.reset_board()
 	hud.setup_match(controller.seats[focus].display_name, controller.seats[1 - focus].display_name, spectator)
@@ -79,6 +81,7 @@ func _exit_tree() -> void:
 	hud.placement_action.disconnect(_on_placement_action)
 	hud.fire_pressed.disconnect(_on_fire_pressed)
 	hud.view_toggled.disconnect(_on_view_toggled)
+	hud.autopilot_pressed.disconnect(toggle_autopilot)
 	hud.hide_placement()
 
 
@@ -115,12 +118,16 @@ func _on_fleet_ready(idx: int, b: Board) -> void:
 func _on_turn_started(idx: int) -> void:
 	var me := idx == focus
 	var attacker := controller.seats[idx]
-	hud.set_turn(attacker.display_name, me and not spectator, spectator)
-	if spectator:
+	var auto := attacker is LocalHumanSeat and (attacker as LocalHumanSeat).autopilot
+	hud.set_turn(attacker.display_name, me and not spectator, spectator, auto)
+	if auto and me:
+		board.show_message("AUTOPILOT", "SELECTING TARGET", UITheme.ACCENT)
+		arena.director.go("aim", 0.9)
+	elif spectator:
 		board.show_message("%s FIRING" % attacker.display_name, "")
 		if speed <= 1.5:
 			arena.director.go("battle", 0.8)
-	elif not attacker.is_local_human():
+	elif not attacker.is_local_human() or auto:
 		board.show_message("ENEMY TARGETING", "BRACE FOR IMPACT", UITheme.AMBER)
 		audio.sfx("enemy_turn", -4.0)
 		if controller.knowledge[idx].shots_fired % 4 == 0:
@@ -308,6 +315,54 @@ func _try_fire(cell: Vector2i) -> void:
 func _on_fire_pressed() -> void:
 	if mode == Mode.TARGETING and _target_cursor.x >= 0:
 		_try_fire(_target_cursor)
+
+
+# --- autopilot ------------------------------------------------------------------------
+
+## The local seat the autopilot controls acts on: the player in focus (hot-seat), or the
+## only local human. Null when nobody on this device is playing (spectating).
+func autopilot_seat() -> LocalHumanSeat:
+	if spectator:
+		return null
+	var s := controller.seats[focus]
+	return s as LocalHumanSeat if s is LocalHumanSeat else null
+
+
+func toggle_autopilot() -> void:
+	var s := autopilot_seat()
+	if s:
+		s.set_autopilot(not s.autopilot)
+
+
+func set_autopilot(on: bool, difficulty := -1) -> void:
+	var s := autopilot_seat()
+	if s:
+		s.set_autopilot(on, difficulty)
+
+
+func _on_autopilot_changed(seat: LocalHumanSeat, on: bool) -> void:
+	if seat == autopilot_seat():
+		hud.set_autopilot_state(on, AIBrain.difficulty_name(seat.autopilot_difficulty))
+	if not on:
+		if seat.awaiting_target:
+			hud.set_turn(seat.display_name, true, false, false)  # target_requested follows
+		return
+	audio.sfx("lock_on", -4.0)
+	# Hand any in-progress interaction over to the computer.
+	if mode == Mode.PLACING and _place_seat == seat:
+		_place_seat = null
+		mode = Mode.WAITING
+		board.hide_ghost()
+		hud.hide_placement()
+		board.show_message("AUTOPILOT", "DEPLOYING FLEET", UITheme.ACCENT)
+	elif mode == Mode.TARGETING and _target_seat == seat:
+		mode = Mode.WAITING
+		_target_locked = true
+		board.set_hover(BoardView.GridId.NONE, Vector2i(-1, -1))
+		hud.set_coordinate("", true)
+		hud.set_fire_enabled(false)
+		hud.set_turn(seat.display_name, true, false, true)
+		board.show_message("AUTOPILOT", "SELECTING TARGET", UITheme.ACCENT)
 
 
 func _on_view_toggled() -> void:

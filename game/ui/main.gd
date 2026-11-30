@@ -149,6 +149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_pause()
 		elif screen != null and screen.has_meta("back"):
 			(screen.get_meta("back") as Callable).call()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_A and presenter and not get_tree().paused:
+		presenter.toggle_autopilot()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_TAB and presenter:
 		presenter._on_view_toggled()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F11:
@@ -515,6 +517,14 @@ func _toggle_pause() -> void:
 	root.add_child(dim)
 	root.move_child(dim, 0)
 	_btn(v, "RESUME", _toggle_pause).grab_focus.call_deferred()
+	var ap_seat: LocalHumanSeat = presenter.autopilot_seat() if presenter else null
+	if ap_seat:
+		# Hand your side to the computer (or take it back) mid-match; works in network games too.
+		var ap := _option(["Off — I'm playing", "Easy CPU", "Normal CPU", "Hard CPU"], (ap_seat.autopilot_difficulty + 1) if ap_seat.autopilot else 0)
+		ap.item_selected.connect(func(i: int):
+			if presenter:
+				presenter.set_autopilot(i > 0, i - 1 if i > 0 else -1))
+		_row(v, "AUTOPILOT", ap)
 	_btn(v, "SETTINGS", func():
 		_pause_menu.visible = false
 		_show_settings(func():

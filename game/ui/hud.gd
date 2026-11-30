@@ -9,6 +9,7 @@ signal view_toggled
 signal speed_changed(v: float)
 signal curtain_dismissed
 signal pause_pressed
+signal autopilot_pressed
 
 var _banner: PanelContainer
 var _banner_title: Label
@@ -33,6 +34,7 @@ var _ready_btn: Button
 var _curtain: ColorRect
 var _curtain_label: Label
 var _top_right: HBoxContainer
+var _auto_btn: Button
 var _left_col: PanelContainer
 var _right_col: PanelContainer
 
@@ -73,6 +75,11 @@ func _build() -> void:
 	_top_right = HBoxContainer.new()
 	_pin(_top_right, Control.PRESET_TOP_RIGHT, Vector2(-24, 24))
 	_top_right.add_theme_constant_override("separation", 10)
+	_auto_btn = UITheme.button("AUTO", 130)
+	_auto_btn.toggle_mode = true
+	_auto_btn.tooltip_text = "Autopilot: let the computer play your side (A)"
+	_auto_btn.pressed.connect(func(): autopilot_pressed.emit())
+	_top_right.add_child(_auto_btn)
 	var view := UITheme.button("VIEW", 110)
 	view.tooltip_text = "Toggle camera view (Tab)"
 	view.pressed.connect(func(): view_toggled.emit())
@@ -289,6 +296,8 @@ func setup_match(me: String, enemy: String, spectator: bool) -> void:
 	_own_title.text = ("%s — FLEET" % me).to_upper()
 	_enemy_title.text = ("%s — FLEET" % enemy).to_upper()
 	_speed_box.visible = spectator
+	_auto_btn.visible = not spectator
+	set_autopilot_state(false, "")
 	_fire_btn.visible = DisplayServer.is_touchscreen_available() and not spectator
 	_fire_btn.disabled = true
 	for c in _log.get_children():
@@ -303,8 +312,21 @@ func setup_match(me: String, enemy: String, spectator: bool) -> void:
 			rows[id].name.add_theme_color_override("font_color", UITheme.TEXT)
 
 
-func set_turn(name: String, my_turn: bool, spectator: bool) -> void:
-	if spectator:
+## Reflect the local seat's autopilot on the AUTO button.
+func set_autopilot_state(on: bool, difficulty_name: String) -> void:
+	_auto_btn.set_pressed_no_signal(on)
+	_auto_btn.text = "AUTO ●" if on else "AUTO"
+	_auto_btn.tooltip_text = ("Autopilot ON (%s): click to take control (A)" % difficulty_name) if on else "Autopilot: let the computer play your side (A)"
+
+
+func set_turn(name: String, my_turn: bool, spectator: bool, autopilot := false) -> void:
+	if my_turn and autopilot:
+		_banner_title.text = "AUTOPILOT  ·  FIRING"
+		_banner_sub.text = ""
+		_banner_title.add_theme_color_override("font_color", UITheme.ACCENT)
+		_hint.text = "PRESS AUTO (A) TO TAKE CONTROL"
+		_coord.text = ""
+	elif spectator:
 		_banner_title.text = "%s FIRING" % name.to_upper()
 		_banner_sub.text = "SPECTATING"
 		_banner_title.add_theme_color_override("font_color", UITheme.TEXT)
