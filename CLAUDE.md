@@ -54,6 +54,9 @@ Debug flags (after `--`):
   - `tests/test_assets.gd` guards against this.
 - **Seat signals:** an answer emitted before the seat starts awaiting it is lost. Use `call_deferred` when answering synchronously.
 - **Verify visual changes:** after any visual or HUD change, capture screenshots with `--capture` and look at them, not just the tests.
+- **macOS stops rendering covered windows.**
+  - If the game window is hidden behind others, captures repeat a stale frame and FPS readings drop to 0.
+  - That isn't a game bug. Check that frames differ before trusting a capture or a benchmark.
 - **Graphics quality:**
   - Ultra can hang old GPUs; Steve's GTX 960 PC hard-froze on it.
   - A quality-presets rework is pending.

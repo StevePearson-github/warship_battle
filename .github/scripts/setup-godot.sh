@@ -16,7 +16,10 @@ mkdir -p "$CACHE"
 fetch() {  # fetch <file>
   if [ ! -s "$CACHE/$1" ]; then
     echo "Downloading $1"
-    curl -fsSL --retry 3 -o "$CACHE/$1" "$BASE/$1"
+    # --retry-all-errors: GitHub's release CDN sometimes answers with transient
+    # non-HTTP-standard errors (e.g. 618 "jwt:expired") that plain --retry ignores.
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$CACHE/$1.part" "$BASE/$1"
+    mv "$CACHE/$1.part" "$CACHE/$1"
   fi
 }
 verify() {  # verify <file>
@@ -28,7 +31,7 @@ verify() {  # verify <file>
   fi
 }
 
-curl -fsSL --retry 3 -o "$CACHE/SHA512-SUMS.txt" "$BASE/SHA512-SUMS.txt"
+fetch "SHA512-SUMS.txt"   # cached with the downloads it verifies
 fetch "$EDITOR_ZIP"; verify "$EDITOR_ZIP"
 unzip -qo "$CACHE/$EDITOR_ZIP" -d "$RUNNER_TEMP/godot"
 sudo install -m 0755 "$RUNNER_TEMP/godot/Godot_v${TAG}_linux.x86_64" /usr/local/bin/godot

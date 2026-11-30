@@ -2,6 +2,12 @@
 
 A 3D electronic naval grid game built in Godot 4. Classic rules: a 10×10 grid and a 5-ship fleet (5/4/3/3/2). Players call shots, and pegs mark hits (red) and misses (white). It's played on a tabletop "electronic command unit", and every strike cuts to a cinematic ocean camera feed.
 
+![Mid-battle on the tabletop command unit](docs/screenshots/tabletop.jpg)
+
+| Strike cam | Incoming fire | Targeting |
+|---|---|---|
+| ![A cruiser is lost at dusk in the ocean cutaway](docs/screenshots/strike-cam.jpg) | ![An enemy hit on a battleship under overcast skies](docs/screenshots/incoming.jpg) | ![The target grid with sunk enemy ships marked](docs/screenshots/targeting.jpg) |
+
 ## Run it
 
 ```sh
