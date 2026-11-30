@@ -6,3 +6,4 @@ node_modules/
 server/dist/
 *.blend1
 .DS_Store
+*.log
