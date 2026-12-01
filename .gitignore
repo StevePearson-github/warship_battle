@@ -7,3 +7,5 @@ server/dist/
 *.blend1
 .DS_Store
 *.log
+__pycache__/
+*.pyc
