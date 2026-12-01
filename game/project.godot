@@ -5,6 +5,7 @@ config_version=5
 
 config/name="Warship Battle"
 config/description="A 3D electronic naval grid game."
+config/version="0.1.0"
 run/main_scene="res://ui/main.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"

@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]          # vX.Y.Z -> release builds published as a GitHub Release
   pull_request:
   workflow_dispatch:
 
@@ -52,10 +53,14 @@ jobs:
 
   export:
     name: Builds (Windows, Android, macOS)
-    needs: game-tests
+    needs: [game-tests, server]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write     # create the GitHub Release on tag builds
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # tags, for dev-build versions and release notes
       - uses: actions/cache@v4
         with:
           path: ${{ env.GODOT_CACHE }}
@@ -90,14 +95,42 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+      - name: Version
+        id: ver
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            v="${GITHUB_REF_NAME#v}"
+            if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME is not vX.Y.Z or vX.Y.Z-suffix"; exit 1
+            fi
+            mode=release
+          else
+            # Dev builds are labelled after the latest release: 0.2.0+dev.45.abc1234
+            last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+            base="${last#v}"
+            [ -n "$base" ] || base=$(sed -n 's/^config\/version="\([^"]*\)"/\1/p' game/project.godot)
+            v="${base%%[-+]*}+dev.${GITHUB_RUN_NUMBER}.${GITHUB_SHA::7}"
+            mode=debug
+          fi
+          # Run number is the build number: monotonic, so Android installs upgrade in place.
+          python3 .github/scripts/set_version.py "$v" "$GITHUB_RUN_NUMBER"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "### Version \`$v\` ($mode build)" >> "$GITHUB_STEP_SUMMARY"
       - name: Import project
         run: godot --headless --path game --import
       - name: Export
+        env:
+          MODE: ${{ steps.ver.outputs.mode }}
         run: |
+          # Release builds are signed with the same key as debug builds so they install over each other.
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
           mkdir -p build/windows build/android build/macos
           for p in Windows Android macOS; do
-            echo "::group::Export $p"
-            godot --headless --path game --export-debug "$p"
+            echo "::group::Export $p ($MODE)"
+            godot --headless --path game --export-$MODE "$p"
             echo "::endgroup::"
           done
           ls -la build/*
@@ -108,18 +141,43 @@ jobs:
         run: |
           bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$bt/apksigner" verify build/android/WarshipBattle.apk
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          mkdir dist
+          cp build/windows/WarshipBattle.exe "dist/WarshipBattle-$VERSION-windows.exe"
+          cp build/android/WarshipBattle.apk "dist/WarshipBattle-$VERSION-android.apk"
+          cp build/macos/WarshipBattle.zip   "dist/WarshipBattle-$VERSION-macos.zip"
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          pre=""
+          if [[ "$VERSION" == 0.* || "$VERSION" == *-* ]]; then pre="--prerelease"; fi
+          cat > notes.md <<EOF
+          ## Install
+          - **Windows:** run \`WarshipBattle-$VERSION-windows.exe\`. It's unsigned, so SmartScreen will warn: choose *More info ▸ Run anyway*.
+          - **Android:** download \`WarshipBattle-$VERSION-android.apk\` on the phone and open it, allowing installs from this source. It installs over earlier builds.
+          - **macOS:** unzip, then right-click *Warship Battle.app ▸ Open* the first time (unidentified developer).
+
+          Network play: LAN needs nothing extra. For online play, set *Settings ▸ Relay server* on every device.
+
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag $pre \
+            --title "Warship Battle $VERSION" --notes-file notes.md --generate-notes
+          echo "Released: $(gh release view "$GITHUB_REF_NAME" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: WarshipBattle-windows-${{ github.sha }}
+          name: WarshipBattle-${{ steps.ver.outputs.version }}-windows
           path: build/windows/
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: WarshipBattle-android-${{ github.sha }}
+          name: WarshipBattle-${{ steps.ver.outputs.version }}-android
           path: build/android/WarshipBattle.apk
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: WarshipBattle-macos-${{ github.sha }}
+          name: WarshipBattle-${{ steps.ver.outputs.version }}-macos
           path: build/macos/WarshipBattle.zip
           retention-days: 14

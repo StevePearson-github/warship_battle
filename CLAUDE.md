@@ -47,7 +47,7 @@ Debug flags (after `--`):
   - Gameplay nodes are `PROCESS_MODE_PAUSABLE`; the app root, menus and networking are `ALWAYS`.
   - Gameplay timers must use `get_tree().create_timer(t, false)`. The default `true` keeps running while paused.
 - **HUD anchoring:**
-  - Position edge-anchored controls with `HUD._pin(control, preset, offset)`.
+  - Position edge-anchored controls with `UITheme.pin(control, preset, offset)`.
   - Setting `.position` on a right- or bottom-anchored control pushes it off-screen.
 - **Blender pieces:**
   - Call `C.apply_transform(obj)` after joining parts, before any vertex edits. Otherwise the object keeps the first part's origin; this once put the submarine piece 1.2 m under the table.

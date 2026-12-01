@@ -80,6 +80,21 @@ python3 art/textures/gen_textures.py
 
 All art and audio is generated procedurally by these scripts. There are no third-party assets.
 
+## Releases
+
+Tagged versions are built by CI and published as [GitHub Releases](https://github.com/StevePearson-github/warship_battle/releases). Each release has a Windows `.exe`, an Android `.apk`, a macOS `.zip` and `SHA256SUMS.txt`.
+
+```sh
+git checkout main && git pull
+git tag v0.2.0 && git push origin v0.2.0      # CI builds and publishes the release
+```
+
+- **Tags:** must be `vX.Y.Z`, or `vX.Y.Z-suffix` such as `v0.3.0-rc.1`.
+- **Version stamping:** the tag's version goes into the game (shown in the main menu) and into each platform's metadata. The build number is the CI run number, which always increases, so Android installs upgrade in place.
+- **Build types:** tagged builds use release templates. Other CI runs produce debug builds, labelled after the latest release (for example `0.2.0+dev.45.abc1234`), as run artifacts that last 14 days.
+- **Pre-release:** versions below 1.0 and suffixed versions are marked as pre-releases.
+- **Testing:** use the [cross-device checklist](docs/TESTING.md) on each release.
+
 ## Building
 
 Export presets for macOS, Windows and Android are in `game/export_presets.cfg`. Builds go to `build/`, which git ignores.
