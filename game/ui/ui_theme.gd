@@ -170,3 +170,16 @@ static func button(text: String, min_w := 280) -> Button:
 	b.custom_minimum_size = Vector2(min_w, 54)
 	b.focus_mode = Control.FOCUS_ALL
 	return b
+
+
+## Anchor `c` to a screen corner/edge with a pixel offset. The rect is collapsed
+## onto the anchor point and grows away from the screen edge as content sizes it,
+## so right/bottom-anchored panels never spill off-screen.
+static func pin(c: Control, preset: Control.LayoutPreset, off: Vector2) -> void:
+	c.set_anchors_preset(preset)
+	c.offset_left = off.x
+	c.offset_right = off.x
+	c.offset_top = off.y
+	c.offset_bottom = off.y
+	c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if c.anchor_left == 1.0 else (Control.GROW_DIRECTION_BOTH if c.anchor_left == 0.5 else Control.GROW_DIRECTION_END)
+	c.grow_vertical = Control.GROW_DIRECTION_BEGIN if c.anchor_top == 1.0 else (Control.GROW_DIRECTION_BOTH if c.anchor_top == 0.5 else Control.GROW_DIRECTION_END)

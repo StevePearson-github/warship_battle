@@ -50,7 +50,7 @@ func _ready() -> void:
 func _build() -> void:
 	# Turn banner.
 	_banner = PanelContainer.new()
-	_pin(_banner, Control.PRESET_CENTER_TOP, Vector2(0, 14))
+	UITheme.pin(_banner, Control.PRESET_CENTER_TOP, Vector2(0, 14))
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bv := VBoxContainer.new()
 	bv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -65,15 +65,15 @@ func _build() -> void:
 
 	# Fleet panels.
 	_left_col = _fleet_panel(true)
-	_pin(_left_col, Control.PRESET_TOP_LEFT, Vector2(24, 24))
+	UITheme.pin(_left_col, Control.PRESET_TOP_LEFT, Vector2(24, 24))
 	add_child(_left_col)
 	_right_col = _fleet_panel(false)
-	_pin(_right_col, Control.PRESET_TOP_RIGHT, Vector2(-24, 92))
+	UITheme.pin(_right_col, Control.PRESET_TOP_RIGHT, Vector2(-24, 92))
 	add_child(_right_col)
 
 	# Top-right buttons.
 	_top_right = HBoxContainer.new()
-	_pin(_top_right, Control.PRESET_TOP_RIGHT, Vector2(-24, 24))
+	UITheme.pin(_top_right, Control.PRESET_TOP_RIGHT, Vector2(-24, 24))
 	_top_right.add_theme_constant_override("separation", 10)
 	_auto_btn = UITheme.button("AUTO", 130)
 	_auto_btn.toggle_mode = true
@@ -92,7 +92,7 @@ func _build() -> void:
 
 	# Bottom-left log + stats.
 	var bl := VBoxContainer.new()
-	_pin(bl, Control.PRESET_BOTTOM_LEFT, Vector2(28, -28))
+	UITheme.pin(bl, Control.PRESET_BOTTOM_LEFT, Vector2(28, -28))
 	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_log = VBoxContainer.new()
 	_log.add_theme_constant_override("separation", 2)
@@ -103,7 +103,7 @@ func _build() -> void:
 
 	# Bottom-centre coordinate + hint.
 	var bc := VBoxContainer.new()
-	_pin(bc, Control.PRESET_CENTER_BOTTOM, Vector2(0, -30))
+	UITheme.pin(bc, Control.PRESET_CENTER_BOTTOM, Vector2(0, -30))
 	bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_coord = UITheme.heading("", 44, UITheme.OK)
 	_coord.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -117,7 +117,7 @@ func _build() -> void:
 	_fire_btn = Button.new()
 	_fire_btn.text = "FIRE"
 	_fire_btn.custom_minimum_size = Vector2(170, 170)
-	_pin(_fire_btn, Control.PRESET_BOTTOM_RIGHT, Vector2(-40, -40))
+	UITheme.pin(_fire_btn, Control.PRESET_BOTTOM_RIGHT, Vector2(-40, -40))
 	var round_box := StyleBoxFlat.new()
 	round_box.bg_color = Color(0.7, 0.05, 0.03)
 	round_box.set_corner_radius_all(85)
@@ -142,7 +142,7 @@ func _build() -> void:
 
 	# Spectator speed.
 	_speed_box = HBoxContainer.new()
-	_pin(_speed_box, Control.PRESET_BOTTOM_RIGHT, Vector2(-28, -28))
+	UITheme.pin(_speed_box, Control.PRESET_BOTTOM_RIGHT, Vector2(-28, -28))
 	_speed_box.add_theme_constant_override("separation", 8)
 	_speed_box.add_child(UITheme.caption("SIM SPEED", 15))
 	for v in [1.0, 2.0, 4.0]:
@@ -172,19 +172,6 @@ func _build() -> void:
 
 	_build_placement()
 	_build_curtain()
-
-
-## Anchor `c` to a screen corner/edge with a pixel offset. The rect is collapsed
-## onto the anchor point and grows away from the screen edge as content sizes it,
-## so right/bottom-anchored panels never spill off-screen.
-static func _pin(c: Control, preset: Control.LayoutPreset, off: Vector2) -> void:
-	c.set_anchors_preset(preset)
-	c.offset_left = off.x
-	c.offset_right = off.x
-	c.offset_top = off.y
-	c.offset_bottom = off.y
-	c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if c.anchor_left == 1.0 else (Control.GROW_DIRECTION_BOTH if c.anchor_left == 0.5 else Control.GROW_DIRECTION_END)
-	c.grow_vertical = Control.GROW_DIRECTION_BEGIN if c.anchor_top == 1.0 else (Control.GROW_DIRECTION_BOTH if c.anchor_top == 0.5 else Control.GROW_DIRECTION_END)
 
 
 func _fleet_panel(own: bool) -> PanelContainer:
@@ -225,7 +212,7 @@ func _fleet_panel(own: bool) -> PanelContainer:
 
 func _build_placement() -> void:
 	_placement = PanelContainer.new()
-	_pin(_placement, Control.PRESET_CENTER_RIGHT, Vector2(-30, 0))
+	UITheme.pin(_placement, Control.PRESET_CENTER_RIGHT, Vector2(-30, 0))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	_placement.add_child(v)
@@ -343,7 +330,7 @@ func set_turn(name: String, my_turn: bool, spectator: bool, autopilot := false) 
 		_hint.text = ""
 		_coord.text = ""
 	_banner_sub.visible = _banner_sub.text != ""
-	_pin(_banner, Control.PRESET_CENTER_TOP, Vector2(0, 14))  # re-collapse so it shrinks to the new text
+	UITheme.pin(_banner, Control.PRESET_CENTER_TOP, Vector2(0, 14))  # re-collapse so it shrinks to the new text
 	_banner.pivot_offset = _banner.get_combined_minimum_size() * Vector2(0.5, 0.5)
 	_banner.scale = Vector2(1.08, 1.08)
 	create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
@@ -413,7 +400,7 @@ func show_placement() -> void:
 	_banner_title.text = "DEPLOY YOUR FLEET"
 	_banner_sub.text = "POSITION ALL FIVE SHIPS ON YOUR OCEAN GRID"
 	_banner_sub.visible = true
-	_pin(_banner, Control.PRESET_CENTER_TOP, Vector2(0, 14))
+	UITheme.pin(_banner, Control.PRESET_CENTER_TOP, Vector2(0, 14))
 	_banner_title.add_theme_color_override("font_color", UITheme.ACCENT)
 	_hint.text = "R / RIGHT-CLICK: ROTATE   ·   SPACE: RANDOM"
 

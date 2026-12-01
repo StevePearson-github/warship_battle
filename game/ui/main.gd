@@ -2,7 +2,8 @@ extends Node
 ## Application root: builds the 3D arena, overlays and menus, and runs matches
 ## (local, hot-seat, AI-vs-AI, internet relay and LAN).
 
-const VERSION := "0.1.0"
+## Stamped into project.godot by CI (.github/scripts/set_version.py) for each build.
+var VERSION: String = ProjectSettings.get_setting("application/config/version", "dev")
 
 var arena: Arena
 var audio: AudioDirector
@@ -264,11 +265,8 @@ func _show_main_menu() -> void:
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
 		_btn(v, "QUIT", func(): get_tree().quit())
 	var ver := UITheme.caption("v%s" % VERSION, 13)
-	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	ver.position = Vector2(-24, -20)
 	root.add_child(ver)
+	UITheme.pin(ver, Control.PRESET_BOTTOM_RIGHT, Vector2(-24, -20))
 	_set_screen(root)
 	first.grab_focus.call_deferred()
 
