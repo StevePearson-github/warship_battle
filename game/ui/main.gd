@@ -371,6 +371,9 @@ func _cleanup_match(close_net := true) -> void:
 		controller.queue_free()
 		controller = null
 	if presenter:
+		# Leave the tree now, not at end of frame: its _exit_tree resets the shared HUD, and a
+		# rematch has already shown the placement panel by then (Ready button vanished).
+		remove_child(presenter)
 		presenter.queue_free()
 		presenter = null
 	if _pause_menu:
