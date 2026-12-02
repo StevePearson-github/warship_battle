@@ -22,6 +22,10 @@ var fullscreen := false
 func _ready() -> void:
 	load_settings()
 	apply()
+	# A window-mode change requested before the window is fully shown can be
+	# ignored (seen on multi-monitor Windows), so repeat it once things settle.
+	apply_window_mode.call_deferred()
+	get_tree().create_timer(0.5).timeout.connect(apply_window_mode)
 
 
 func load_settings() -> void:
@@ -57,11 +61,27 @@ func save_settings() -> void:
 	cfg.save(PATH)
 
 
+## True if the window is really fullscreen right now (including macOS green-button fullscreen).
+func window_is_fullscreen() -> bool:
+	var m := DisplayServer.window_get_mode()
+	return m == DisplayServer.WINDOW_MODE_FULLSCREEN or m == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+
+func apply_window_mode() -> void:
+	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile"):
+		return
+	if fullscreen == window_is_fullscreen():
+		return
+	if fullscreen:
+		# Make sure fullscreen lands on the monitor the window is on, not monitor 0.
+		DisplayServer.window_set_current_screen(DisplayServer.window_get_current_screen())
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+
 func apply() -> void:
-	if DisplayServer.get_name() != "headless":
-		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
-		if DisplayServer.window_get_mode() != mode and not OS.has_feature("mobile"):
-			DisplayServer.window_set_mode(mode)
+	apply_window_mode()
 	_apply_bus("Master", master_volume)
 	_apply_bus("Music", music_volume)
 	_apply_bus("SFX", sfx_volume)

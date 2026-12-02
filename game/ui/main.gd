@@ -553,7 +553,14 @@ func _show_settings(back: Callable) -> void:
 	var q := _option(["Low", "Medium", "High", "Ultra"], GameSettings.quality)
 	_row(v, "GRAPHICS", q)
 	var fs := CheckButton.new()
+	# Reflect the real window state (e.g. macOS green-button fullscreen), and apply
+	# the toggle live; CANCEL reverts it by reloading the saved settings.
+	if DisplayServer.get_name() != "headless":
+		GameSettings.fullscreen = GameSettings.window_is_fullscreen()
 	fs.button_pressed = GameSettings.fullscreen
+	fs.toggled.connect(func(on):
+		GameSettings.fullscreen = on
+		GameSettings.apply_window_mode())
 	if not OS.has_feature("mobile"):
 		_row(v, "FULLSCREEN", fs)
 	var cine := CheckButton.new()
