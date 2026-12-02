@@ -78,6 +78,9 @@ func _boot() -> void:
 	var ci := args.find("--capture")
 	if ci >= 0 and ci + 2 < args.size():
 		_capture_loop(args[ci + 1], float(args[ci + 2]))
+	var bi := args.find("--bench")
+	if bi >= 0:
+		_bench(float(args[bi + 1]) if bi + 1 < args.size() else 20.0)
 	if "--bot-human" in args:
 		_bot_human_loop()
 	if "--autoplay" in args:
@@ -133,6 +136,25 @@ func _bot_human_loop() -> void:
 
 
 ## Debug/verification: save a screenshot every `interval` seconds into `dir`.
+## Prints average/min fps over `secs` seconds (after a 5 s warm-up), vsync off, then quits.
+func _bench(secs: float) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	await get_tree().create_timer(5.0).timeout
+	var t0 := Time.get_ticks_msec()
+	var frames := 0
+	var worst := 0.0
+	var last := Time.get_ticks_usec()
+	while (Time.get_ticks_msec() - t0) < secs * 1000.0:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+		frames += 1
+	print("BENCH quality=%d avg_fps=%.1f worst_frame_ms=%.1f" % [GameSettings.quality, frames / secs, worst])
+	get_tree().quit()
+
+
 func _capture_loop(dir: String, interval: float) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var n := 0
@@ -552,6 +574,21 @@ func _show_settings(back: Callable) -> void:
 	_row(v, "PLAYER NAME", name)
 	var q := _option(["Low", "Medium", "High", "Ultra"], GameSettings.quality)
 	_row(v, "GRAPHICS", q)
+	var qnote := Label.new()
+	qnote.add_theme_font_size_override("font_size", 14)
+	qnote.add_theme_color_override("font_color", Color(1.0, 0.8, 0.4))
+	qnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	qnote.custom_minimum_size = Vector2(520, 0)
+	var qhint := func(i: int):
+		if i == GameSettings.Quality.ULTRA:
+			qnote.text = "Ultra is very demanding. On older graphics cards it can freeze the PC. If the game doesn't close cleanly it falls back to High next launch."
+		elif GameSettings.safe_mode_notice:
+			qnote.text = "Last session didn't exit cleanly on Ultra, so graphics were reset to High."
+		else:
+			qnote.text = ""
+	q.item_selected.connect(qhint)
+	qhint.call(q.selected)
+	v.add_child(qnote)
 	var fs := CheckButton.new()
 	# Reflect the real window state (e.g. macOS green-button fullscreen), and apply
 	# the toggle live; CANCEL reverts it by reloading the saved settings.

@@ -11,6 +11,8 @@ var lamp: SpotLight3D
 var flash_light: OmniLight3D
 var cam_attr: CameraAttributesPractical
 var _dust: GPUParticles3D
+var _wood: ShaderMaterial
+var _floor_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -96,6 +98,7 @@ func _build_room() -> void:
 	var wood := ShaderMaterial.new()
 	wood.shader = load("res://assets/shaders/wood.gdshader")
 	table.material_override = wood
+	_wood = wood
 	add_child(table)
 	# Floor.
 	var floor_mi := MeshInstance3D.new()
@@ -107,6 +110,7 @@ func _build_room() -> void:
 	fmat.albedo_color = Color(0.03, 0.03, 0.035)
 	fmat.roughness = 0.7
 	floor_mi.material_override = fmat
+	_floor_mat = fmat
 	add_child(floor_mi)
 	# Back wall with glowing tactical displays (blurred by DOF).
 	var wall := MeshInstance3D.new()
@@ -209,18 +213,43 @@ func flash(at: Vector3, color: Color, energy := 3.0, duration := 0.5) -> void:
 
 
 func apply_quality(q: int) -> void:
+	var P := GameSettings.profile(q)
 	var high := q >= GameSettings.Quality.HIGH
+	var ultra := q >= GameSettings.Quality.ULTRA
 	env.ssao_enabled = q >= GameSettings.Quality.MEDIUM
-	env.ssr_enabled = high
-	env.ssr_max_steps = 48
-	env.ssil_enabled = q >= GameSettings.Quality.ULTRA
+	env.ssr_enabled = P.ssr_steps > 0
+	env.ssr_max_steps = maxi(P.ssr_steps, 1)
+	env.ssil_enabled = ultra
 	env.volumetric_fog_enabled = high
-	env.glow_enabled = q >= GameSettings.Quality.LOW
+	env.glow_enabled = q >= GameSettings.Quality.MEDIUM
 	cam_attr.dof_blur_far_enabled = q >= GameSettings.Quality.MEDIUM
-	lamp.shadow_enabled = true
+	_dust.amount = GameSettings.fx_count(220)
 	_dust.emitting = q >= GameSettings.Quality.MEDIUM
 	var vp := get_viewport()
-	vp.msaa_3d = Viewport.MSAA_4X if q >= GameSettings.Quality.ULTRA else (Viewport.MSAA_2X if high else Viewport.MSAA_DISABLED)
+	# Render below native resolution and upscale with FSR on lower presets.
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if P.scale < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = P.scale
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][P.msaa]
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q <= GameSettings.Quality.MEDIUM else Viewport.SCREEN_SPACE_AA_DISABLED
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if high else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
-	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if high else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	# Shadow maps: size follows the preset; Ultra also gets the softest filter.
+	RenderingServer.directional_shadow_atlas_set_size(P.shadow, true)
+	vp.positional_shadow_atlas_size = P.shadow
+	var sq := RenderingServer.SHADOW_QUALITY_SOFT_HIGH if ultra else (RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if high else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	RenderingServer.directional_soft_shadow_filter_set_quality(sq)
+	RenderingServer.positional_soft_shadow_filter_set_quality(sq)
+	# Ultra: finer, higher-quality ambient occlusion.
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH if ultra else RenderingServer.ENV_SSAO_QUALITY_LOW,
+		true, 0.5, 2, 50, 300)
+	# Differences you can see on the table:
+	#  Low    plain: no lamp shadows, no colour grading, flat and matte
+	#  High   glossy floor reflecting the wall displays, lamp haze
+	#  Ultra  mirror-like floor, glossy lacquered table, strong bloom, visible light shafts
+	lamp.shadow_enabled = q >= GameSettings.Quality.MEDIUM
+	env.adjustment_enabled = q >= GameSettings.Quality.MEDIUM
+	_floor_mat.roughness = [0.7, 0.7, 0.3, 0.1][q]
+	_floor_mat.metallic_specular = 0.9 if high else 0.5
+	_wood.set_shader_parameter("rough_mul", [1.0, 1.0, 0.8, 0.45][q])
+	env.glow_intensity = 1.1 if ultra else 0.7
+	env.glow_bloom = 0.14 if ultra else 0.06
+	env.volumetric_fog_density = 0.045 if ultra else 0.035
+	lamp.light_volumetric_fog_energy = 2.2 if ultra else 1.4
