@@ -83,7 +83,7 @@ static func _curve(points: Array) -> CurveTexture:
 static func _emitter(parent: Node3D, at: Vector3, amount: int, lifetime: float, pm: ParticleProcessMaterial,
 		mat: Material, size: float, one_shot := true, explosiveness := 0.9) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = amount
+	p.amount = GameSettings.fx_count(amount)
 	p.lifetime = lifetime
 	p.one_shot = one_shot
 	p.explosiveness = explosiveness
@@ -221,7 +221,7 @@ static func fire(parent: Node3D, local_at: Vector3, s := 1.0) -> GPUParticles3D:
 	f.angle_min = 0
 	f.angle_max = 360
 	var p := GPUParticles3D.new()
-	p.amount = 24
+	p.amount = GameSettings.fx_count(24)
 	p.lifetime = 0.8
 	p.process_material = f
 	var q := QuadMesh.new()
@@ -307,7 +307,7 @@ static func trail(node: Node3D, s := 1.0) -> GPUParticles3D:
 	t.angle_min = 0
 	t.angle_max = 360
 	var p := GPUParticles3D.new()
-	p.amount = 160
+	p.amount = GameSettings.fx_count(160)
 	p.lifetime = 2.0
 	p.local_coords = false
 	p.process_material = t

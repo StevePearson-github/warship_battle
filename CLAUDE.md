@@ -23,6 +23,7 @@ Debug flags (after `--`):
 - `--autoplay`, `--quickplay`
 - `--bot-human`
 - `--fast`
+- `--bench <secs>`, which prints avg fps and worst frame time then quits (add `--resolution 3024x1898` before the `--` for realistic numbers)
 - `--exit-after-match`
 - `--capture <dir> <secs>`, which saves screenshots for visual checks
 - `--host-lan` / `--join-lan IP`

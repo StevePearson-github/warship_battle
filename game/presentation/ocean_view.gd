@@ -262,6 +262,20 @@ func _model_aabb(n: Node) -> AABB:
 	return out
 
 
+## Cut-away render settings follow the preset (render scale + FSR, MSAA, ocean detail).
+func apply_quality() -> void:
+	var P := GameSettings.profile(GameSettings.quality)
+	# The cut-away is a small picture-in-picture, so it can render a bit lower than the table.
+	var sc: float = minf(P.scale, 0.9) if GameSettings.quality < GameSettings.Quality.ULTRA else 1.0
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.scaling_3d_scale = sc
+	viewport.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][P.msaa]
+	var pm := ocean.mesh as PlaneMesh
+	if pm.subdivide_width != P.ocean_sub:
+		pm.subdivide_width = P.ocean_sub
+		pm.subdivide_depth = P.ocean_sub
+
+
 func _clear_world() -> void:
 	for f in _floaters:
 		if is_instance_valid(f):
@@ -277,7 +291,7 @@ func _clear_world() -> void:
 func play(p: Dictionary) -> void:
 	playing = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	viewport.scaling_3d_scale = 0.75 if GameSettings.quality <= GameSettings.Quality.MEDIUM else 1.0
+	apply_quality()
 	_clear_world()
 	set_time_of_day(_time_of_day)
 	_wave_time = randf() * 100.0
