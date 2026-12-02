@@ -8,7 +8,32 @@ A 3D electronic naval grid game built in Godot 4. Classic rules: a 10×10 grid a
 |---|---|---|
 | ![A cruiser is lost at dusk in the ocean cutaway](docs/screenshots/strike-cam.jpg) | ![An enemy hit on a battleship under overcast skies](docs/screenshots/incoming.jpg) | ![The target grid with sunk enemy ships marked](docs/screenshots/targeting.jpg) |
 
-## Run it
+## Install
+
+Download the latest build from the [Releases page](https://github.com/StevePearson-github/warship_battle/releases/latest). Every release has the same four files, with the version in the name.
+
+**Windows**
+- Download `WarshipBattle-<version>-windows.exe` and double-click it. It's a single stand-alone file with nothing to install.
+
+**macOS** (Apple Silicon and Intel)
+- Download `WarshipBattle-<version>-macos.zip`, unzip it, and run **Warship Battle.app** from anywhere. Drag it to Applications if you want to keep it.
+
+**Android**
+- Download `WarshipBattle-<version>-android.apk` on the phone and open it, allowing installs from unknown sources when prompted. New versions install over old ones.
+
+The builds are not code-signed by a registered developer, so your OS warns you the first time:
+- **Windows:** if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
+- **macOS:** if the app is blocked, open **System Settings ▸ Privacy & Security** and click **Open Anyway** next to Warship Battle (older macOS versions: right-click the app and choose **Open**). If it is still blocked, run `xattr -dr com.apple.quarantine "Warship Battle.app"` in Terminal from the folder that holds it.
+
+To check a download, compare its SHA-256 with `SHA256SUMS.txt` from the same release. The version number is shown in the bottom-right corner of the main menu.
+
+**Playing with others:** LAN play works straight away: one player hosts and the other joins from the same Wi-Fi or network, with no server needed. Online play across the internet needs a relay server; see [Run from source](#run-from-source) to host your own, then set **Settings ▸ Relay server** on every device.
+
+Settings are saved per user: `~/Library/Application Support/Godot/app_userdata/Warship Battle` on macOS and `%APPDATA%\Godot\app_userdata\Warship Battle` on Windows.
+
+## Run from source
+
+Requires [Godot](https://godotengine.org) 4.7+ for the game, and Node 20+ or Docker for the relay server.
 
 ```sh
 # game (Godot 4.7+)
@@ -130,3 +155,7 @@ Debug flags (after `--`) for scripted runs:
 - `--host-relay` / `--join-relay CODE`
 - `--host-lan` / `--join-lan IP`
 - `--ai`
+
+## License
+
+The code is released under the [MIT License](LICENSE).
